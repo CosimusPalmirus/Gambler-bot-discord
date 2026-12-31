@@ -80,6 +80,46 @@ GXDC_EXTRA('scalata', {
       clearTimeout(t);
       t = setTimeout(function () { try { if (typeof dprtAltezza === 'function') dprtAltezza(); } catch (e) {} }, 120);
     });
+  },
+  // 31/12: IL GAMEPAD, solo qui dentro Discord. La torre capisce la tastiera: il gamepad le manda gli stessi tasti
+  // leva sinistra o croce = muoviti (giu' = scendi) · A o Y = salta · X, B, RB o RT = usa l'oggetto · chi guarda cambia corridore con croce, LB e RB
+  figlia: function (W) {
+    if (!navigator.getGamepads || W.__gxPadDP) return;
+    W.__gxPadDP = 1;
+    var giu = {}, ix = -1, attesa = {}, detto = false, KEY = {ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowDown: 'ArrowDown', ' ': 'Space', x: 'KeyX'};
+    function tasto(k, si) { if (!!giu[k] === !!si) return; giu[k] = !!si;
+      try { W.dispatchEvent(new KeyboardEvent(si ? 'keydown' : 'keyup', {key: k, code: KEY[k], bubbles: true, cancelable: true})); } catch (e) {} }
+    function molla() { for (var k in giu) tasto(k, false); }
+    function b(p, i) { var q = p.buttons[i]; return !!q && (q.pressed || q.value > 0.5); }
+    function asse(p, i) { var v = p.axes[i]; return isFinite(v) ? v : 0; }
+    function usato(p) { if (Math.hypot(asse(p, 0), asse(p, 1)) > 0.45) return true; for (var i = 0; i < p.buttons.length; i++) if (b(p, i)) return true; return false; }
+    function avviso(p) {
+      var id = String(p.id).toLowerCase(), n = /054c|playstation|dualsense|dualshock|^wireless controller/.test(id) ? ['\u2715', '\u25a1'] : /057e|nintendo|pro controller|joy-con/.test(id) ? ['B', 'Y'] : ['A', 'X'];
+      var d = document.createElement('div'); d.id = 'gx-pad';
+      d.textContent = 'Gamepad: leva per muoverti \u00b7 ' + n[0] + ' salta \u00b7 ' + n[1] + ' usa l\u2019oggetto';
+      d.style.cssText = 'position:fixed;left:12px;right:12px;width:fit-content;margin:0 auto;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;padding:9px 16px;border-radius:12px;background:rgba(13,16,24,.9);color:#fff;font:600 15px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none';
+      document.body.appendChild(d); setTimeout(function () { d.remove(); }, 6000);
+    }
+    // all'uscita dal fuoco la torre azzera i tasti da sola: qui si dimentica, e al giro dopo si rimandano quelli ancora giu'
+    W.addEventListener('blur', function () { giu = {}; });
+    function giro() {
+      requestAnimationFrame(giro);
+      var L = [], p = null, i; try { L = [].filter.call(navigator.getGamepads(), function (q) { return q && q.connected !== false; }); } catch (e) {}
+      if (!L.length || document.hidden) { if (ix >= 0) { molla(); ix = -1; } return; }
+      for (i = 0; i < L.length; i++) if (L[i].index === ix) p = L[i];
+      if (!p || !usato(p)) for (i = 0; i < L.length; i++) if (usato(L[i])) { p = L[i]; break; }
+      if (!p) return;
+      if (p.index !== ix) { molla(); ix = p.index; attesa = {}; for (i = 0; i < p.buttons.length; i++) if (b(p, i)) attesa[i] = 1; /* gia' premuti entrando: non contano finche' non si alzano */ }
+      function t(j) { var v = b(p, j); if (attesa[j]) { if (!v) delete attesa[j]; return false; } return v; }
+      if (!detto && usato(p)) { detto = true; avviso(p); }
+      var s = p.mapping === 'standard', x = asse(p, 0), y = asse(p, 1), so = function (k) { return giu[k] ? 0.28 : 0.4; }, guarda = document.body.classList.contains('spettatore');
+      tasto('ArrowLeft', x < -so('ArrowLeft') || (s && t(14)) || (guarda && s && t(4)));
+      tasto('ArrowRight', x > so('ArrowRight') || (s && t(15)) || (guarda && s && t(5)));
+      tasto('ArrowDown', (y > (giu.ArrowDown ? 0.55 : 0.7) && Math.abs(x) < 0.6) || (s && t(13)));
+      tasto(' ', t(0) || t(3));
+      tasto('x', t(2) || t(1) || (s && !guarda && (t(5) || t(7))));
+    }
+    requestAnimationFrame(giro);
   }
 });
 
