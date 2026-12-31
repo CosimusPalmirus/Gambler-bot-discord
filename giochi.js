@@ -113,7 +113,7 @@ window.GX_GIOCHI = [
    descr:'Cinque frecce a testa e un vento che cambia. Vince il punteggio più alto.'},
   {id:'golf',    cat:'sport', nome:'Minigolf', sotto:'3 buche sempre nuove', min:2, max:2, durata:'~3 min', bot:true,
    descr:'Tre buche generate ogni volta. Meno colpi, meglio è.'},
-  {id:'boxe',    cat:'sport', nome:'Boxe', sotto:'Carica il colpo, 3 atterramenti', min:2, max:2, durata:'~5 min', bot:true,
+  {id:'boxe',    cat:'sport', nome:'Boxe', sotto:'Carica il colpo, 3 atterramenti', min:2, max:2, durata:'~5 min', bot:true, ban:true,
    descr:'Carica il colpo e mira bene: tre atterramenti e l\'incontro è finito.'}
 ];
 
@@ -125,4 +125,4 @@ window.GX_VARIANTI = {
 };
 
 /* ordine del carosello in alto: i giochi che stanno bene con tutto il canale */
-window.GX_CAROSELLO = ['smash','gembrawl','uno','calcio','glad','race','kaiju','burraco','scalata','uomonero'];
+window.GX_CAROSELLO = ['smash','gembrawl','boxe','uno','calcio','glad','race','kaiju','burraco','scalata','uomonero'];
